@@ -1,0 +1,677 @@
+/* ===== SABINA · Mizher Medical Hub AI doctor-assistant =====
+   Living guide + speech bubble + chat panel (same experience as Olga's Shams),
+   with a medical "heartbeat scan" entrance and a "dematerialising scan" exit. */
+#sab-root {
+  --sab-teal: hsl(var(--primary));
+  --sab-teal-d: hsl(184 88% 24%);
+  --sab-deep: hsl(190 78% 14%);
+  --sab-cyan: hsl(185 75% 56%);
+  --sab-mint: hsl(174 52% 93%);
+  --sab-ice: hsl(180 40% 98%);
+  --sab-white: hsl(0 0% 100%);
+  --sab-red: hsl(356 78% 58%);
+  --sab-text: hsl(192 50% 15%);
+  --sab-muted: hsl(190 18% 42%);
+  --sab-line: hsl(185 40% 85%);
+  --sab-amp: 0;
+  --sab-h: 400px;
+  --sab-w: 170px;
+  --sab-mouth: 0;
+  --sab-look-x: 0;
+  --sab-look-y: 0;
+  position: fixed;
+  inset-inline-start: 14px;
+  bottom: 14px;
+  z-index: 80;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  color: var(--sab-text);
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+#sab-root *, #sab-root *::before, #sab-root *::after { box-sizing: border-box; }
+#sab-root button { font-family: inherit; cursor: pointer; }
+
+/* ---------- guide ---------- */
+#sab-guide {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: var(--sab-w);
+  height: var(--sab-h);
+  visibility: hidden;
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .45s;
+}
+#sab-root.sab-entering #sab-guide,
+#sab-root.sab-on #sab-guide,
+#sab-root.sab-leaving #sab-guide { visibility: visible; }
+#sab-root.is-open #sab-guide { transform: translateY(6px) scale(.94); }
+#sab-root.is-aside #sab-guide { transform: translateX(-120%); opacity: 0; }
+[dir="rtl"]#sab-root.is-aside #sab-guide { transform: translateX(120%); }
+
+.sab-stage { position: absolute; inset: 0; }
+.sab-stage > * { position: absolute; }
+
+/* soft clinical glow behind her — beats with her voice */
+.sab-halo {
+  inset: 12% -18% 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, hsl(185 75% 56% / .38), hsl(185 75% 56% / .12) 55%, transparent 75%);
+  opacity: 0;
+  transform: scale(calc(.94 + var(--sab-amp) * .14));
+  filter: blur(2px);
+}
+#sab-root.sab-on .sab-halo { opacity: calc(.55 + var(--sab-amp) * .6); }
+#sab-root.is-talking .sab-halo { background: radial-gradient(closest-side, hsl(185 80% 60% / .5), hsl(185 75% 56% / .16) 55%, transparent 75%); }
+
+/* soft contact shadow under her feet — shifts as she turns */
+.sab-floor {
+  left: 50%;
+  bottom: -5px;
+  width: 116px;
+  height: 18px;
+  margin-left: -58px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, hsl(190 60% 12% / .38), hsl(190 60% 12% / .12) 60%, transparent);
+  opacity: 0;
+  transform: scaleX(calc(1 + var(--sab-amp) * .05));
+  transition: opacity .6s ease;
+}
+#sab-root.sab-on .sab-floor { opacity: 1; }
+
+/* the glowing "scan pad" she stands on */
+.sab-pad {
+  left: 50%;
+  bottom: -6px;
+  width: 170px;
+  height: 34px;
+  margin-left: -85px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scaleX(0);
+}
+.sab-pad i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid hsl(185 75% 56% / .75);
+  box-shadow: 0 0 18px hsl(185 75% 56% / .65), inset 0 0 14px hsl(185 75% 56% / .45);
+}
+.sab-pad i + i { inset: 7px 22px; border-style: dashed; border-color: hsl(0 0% 100% / .8); animation: sab-spin 6s linear infinite; }
+#sab-root.sab-on .sab-pad { opacity: .55; transform: none; }
+
+/* ECG line that "summons" her */
+.sab-ecg {
+  left: -20px;
+  right: -20px;
+  top: 38%;
+  width: calc(100% + 40px);
+  height: 80px;
+  opacity: 0;
+  overflow: visible;
+}
+.sab-ecg path {
+  fill: none;
+  stroke: var(--sab-cyan);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 460;
+  stroke-dashoffset: 460;
+  filter: drop-shadow(0 0 6px hsl(185 75% 56% / .9));
+}
+
+/* medical cross heartbeat */
+.sab-cross {
+  left: 50%;
+  top: 40%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  opacity: 0;
+}
+.sab-cross svg { width: 100%; height: 100%; display: block; }
+.sab-cross path {
+  fill: var(--sab-white);
+  stroke: var(--sab-red);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 10px hsl(356 78% 58% / .55)) drop-shadow(0 0 22px hsl(185 75% 56% / .7));
+}
+
+/* the doctor herself */
+.sab-fig {
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 455 / 1525; /* her body — the pose canvas overflows for wide gestures */
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  outline: none;
+  clip-path: inset(100% -60px 0 -60px);
+  transform-origin: 50% 100%;
+}
+.sab-body { position: absolute; inset: 0; transform-origin: 50% 100%; }
+/* Arabic: she stands on the right, so she faces (and gestures toward) the page */
+[dir="rtl"]#sab-root .sab-body { transform: scaleX(-1); }
+#sab-root.sab-on .sab-body { animation: sab-sway 7s ease-in-out infinite; }
+.sab-canvas {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 156.044%;
+  filter: drop-shadow(0 14px 18px hsl(190 60% 15% / .28));
+}
+.sab-canvas img {
+  position: absolute;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+/* poses: the new one fades in on top while the old one fades out just behind it */
+.sab-pose {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .2s ease-in .12s;
+}
+.sab-pose.is-on { opacity: 1; z-index: 1; transition: opacity .2s ease-out; }
+/* facial expression layers (exact crops of her own face) */
+.sab-fx { z-index: 3; opacity: 0; }
+.sab-mouth { left: 24.225%; top: 10.23%; width: 12.113%; height: 3.541%; opacity: var(--sab-mouth); }
+.sab-blink { left: 20.282%; top: 6.164%; width: 17.746%; height: 4.197%; }
+.sab-body[data-blink="1"] .sab-blink { opacity: 1; }
+.sab-body[data-pose="think"] .sab-mouth { display: none; }
+.sab-fig:focus-visible .sab-canvas { filter: drop-shadow(0 0 0 2px var(--sab-cyan)) drop-shadow(0 0 12px var(--sab-cyan)); }
+/* holographic scan-lines, cut to her silhouette */
+.sab-holo {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  background:
+    repeating-linear-gradient(0deg, hsl(185 90% 70% / .55) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, hsl(185 90% 65% / .55), hsl(190 90% 40% / .35));
+  -webkit-mask: var(--sab-fig) 0 0 / 100% 100% no-repeat;
+  mask: var(--sab-fig) 0 0 / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+#sab-root.sab-on .sab-fig {
+  clip-path: none;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: sab-breathe 5.5s ease-in-out infinite;
+}
+#sab-root.is-talking .sab-fig { animation: sab-breathe 5.5s ease-in-out infinite, sab-talk 1.6s ease-in-out infinite; }
+
+/* scanning beam */
+.sab-beam {
+  left: -14%;
+  right: -14%;
+  bottom: 0;
+  height: 4px;
+  opacity: 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent, var(--sab-cyan) 18%, var(--sab-white) 50%, var(--sab-cyan) 82%, transparent);
+  box-shadow: 0 0 14px 3px hsl(185 75% 56% / .85), 0 0 40px 10px hsl(185 75% 56% / .35);
+}
+.sab-beam::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 4px;
+  height: 46px;
+  background: linear-gradient(180deg, hsl(185 75% 56% / .28), transparent);
+}
+
+/* rising medical particles (+ and dots) */
+.sab-parts { inset: 0; overflow: visible; }
+.sab-parts i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  opacity: 0;
+  transform: scale(var(--s));
+}
+.sab-parts i.is-cross { width: 12px; height: 12px; }
+.sab-parts i.is-cross::before,
+.sab-parts i.is-cross::after {
+  content: "";
+  position: absolute;
+  background: var(--sab-cyan);
+  border-radius: 2px;
+  box-shadow: 0 0 8px hsl(185 75% 56% / .9);
+}
+.sab-parts i.is-cross::before { left: 4px; top: 0; width: 4px; height: 12px; }
+.sab-parts i.is-cross::after { left: 0; top: 4px; width: 12px; height: 4px; }
+.sab-parts i.is-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sab-white); box-shadow: 0 0 10px var(--sab-cyan); }
+
+/* ===== ENTRANCE · "heartbeat scan" ===== */
+#sab-root.sab-entering .sab-pad { animation: sab-pad-in .55s cubic-bezier(.2, .8, .2, 1) forwards; }
+#sab-root.sab-entering .sab-cross { animation: sab-cross-in 1.3s ease forwards; }
+#sab-root.sab-entering .sab-ecg { animation: sab-fade-io 1.35s ease .15s forwards; }
+#sab-root.sab-entering .sab-ecg path { animation: sab-draw .7s cubic-bezier(.5, 0, .3, 1) .25s forwards; }
+#sab-root.sab-entering .sab-beam { animation: sab-beam-up 1.15s cubic-bezier(.45, .05, .35, 1) .75s forwards; }
+#sab-root.sab-entering .sab-fig { animation: sab-reveal-up 1.15s cubic-bezier(.45, .05, .35, 1) .75s forwards; }
+#sab-root.sab-entering .sab-canvas { animation: sab-holo-off 2.2s ease forwards; }
+#sab-root.sab-entering .sab-holo { animation: sab-lines-off 2.2s ease forwards; }
+#sab-root.sab-entering .sab-parts i { animation: sab-rise 1.25s ease-out calc(.8s + var(--d)) forwards; }
+#sab-root.sab-entering .sab-halo { animation: sab-heartbeat 2.2s ease forwards; }
+
+/* ===== EXIT · "dematerialising scan" ===== */
+#sab-root.sab-leaving .sab-fig { clip-path: inset(-40px -60px -30px -60px); animation: sab-reveal-down 1.05s cubic-bezier(.55, 0, .45, 1) .3s forwards; }
+#sab-root.sab-leaving .sab-canvas { animation: sab-holo-on .4s ease forwards; }
+#sab-root.sab-leaving .sab-holo { animation: sab-lines-on .4s ease forwards; }
+#sab-root.sab-leaving .sab-beam { animation: sab-beam-down 1.05s cubic-bezier(.55, 0, .45, 1) .3s forwards; }
+#sab-root.sab-leaving .sab-parts i { animation: sab-burst 1.1s ease-out calc(.35s + var(--d) * .7) forwards; }
+#sab-root.sab-leaving .sab-halo { animation: sab-flash 1.6s ease forwards; }
+#sab-root.sab-leaving .sab-pad { opacity: .55; animation: sab-pad-out .5s ease 1.1s forwards; }
+#sab-root.sab-leaving .sab-ecg { animation: sab-fade-io .7s ease .95s forwards; }
+#sab-root.sab-leaving .sab-ecg path { animation: sab-draw .45s ease 1s forwards; }
+
+@keyframes sab-spin { to { transform: rotate(360deg); } }
+@keyframes sab-sway { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1px; } }
+@keyframes sab-breathe { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.012, 1.018); } }
+@keyframes sab-talk { 0%, 100% { translate: 0 0; } 30% { translate: 0 -1.5px; } 70% { translate: 0 -.5px; } }
+@keyframes sab-pad-in { from { opacity: 0; transform: scaleX(0); } 60% { opacity: 1; transform: scaleX(1.12); } to { opacity: .55; transform: scaleX(1); } }
+@keyframes sab-pad-out { to { opacity: 0; transform: scaleX(0); } }
+@keyframes sab-cross-in {
+  0% { opacity: 0; transform: scale(.2) rotate(-90deg); }
+  18% { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  26% { transform: scale(.95); }
+  34% { transform: scale(1.22); }
+  44% { transform: scale(1); }
+  70% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-70px) scale(.5); }
+}
+@keyframes sab-draw { to { stroke-dashoffset: 0; } }
+@keyframes sab-fade-io { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sab-beam-up { 0% { bottom: 0; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { bottom: 100%; opacity: 0; } }
+@keyframes sab-beam-down { 0% { bottom: 100%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { bottom: 0; opacity: 0; } }
+@keyframes sab-reveal-up { from { clip-path: inset(100% -60px -30px -60px); } to { clip-path: inset(-40px -60px -30px -60px); } }
+@keyframes sab-reveal-down { from { clip-path: inset(-40px -60px -30px -60px); } to { clip-path: inset(100% -60px -30px -60px); } }
+@keyframes sab-holo-off {
+  0%, 55% { filter: brightness(1.35) saturate(.2) sepia(.6) hue-rotate(140deg) drop-shadow(0 0 10px hsl(185 75% 56% / .9)); }
+  100% { filter: drop-shadow(0 14px 18px hsl(190 60% 15% / .28)); }
+}
+@keyframes sab-holo-on {
+  to { filter: brightness(1.35) saturate(.2) sepia(.6) hue-rotate(140deg) drop-shadow(0 0 10px hsl(185 75% 56% / .9)); }
+}
+@keyframes sab-lines-off { 0%, 55% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes sab-lines-on { to { opacity: .9; } }
+@keyframes sab-rise {
+  0% { opacity: 0; transform: translateY(20px) scale(var(--s)); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--r), -90px) scale(calc(var(--s) * .4)); }
+}
+@keyframes sab-burst {
+  0% { opacity: 0; transform: translateY(0) scale(calc(var(--s) * .4)); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--r) * 1.6), -130px) scale(var(--s)) rotate(90deg); }
+}
+@keyframes sab-heartbeat {
+  0%, 70% { opacity: 0; transform: scale(.8); }
+  80% { opacity: 1; transform: scale(1.08); }
+  86% { opacity: .6; transform: scale(.97); }
+  92% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: .55; transform: scale(1); }
+}
+@keyframes sab-flash { 0% { opacity: .55; } 15% { opacity: 1; transform: scale(1.12); } 100% { opacity: 0; transform: scale(.6); } }
+
+/* ---------- speech bubble ---------- */
+#sab-bubble {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(var(--sab-h) - 30px);
+  inset-inline-start: calc(var(--sab-w) - 34px);
+  width: min(270px, calc(100vw - var(--sab-w) - 10px));
+  padding: 15px 14px 12px;
+  border-radius: 18px;
+  border-end-start-radius: 4px;
+  background: var(--sab-white);
+  border: 1px solid var(--sab-line);
+  box-shadow: 0 22px 48px -18px hsl(190 70% 15% / .45);
+  font-size: 13.5px;
+  opacity: 0;
+  transform: translateY(10px) scale(.96);
+  transform-origin: bottom left;
+  pointer-events: none;
+  transition: opacity .35s, transform .35s;
+  overflow: hidden;
+}
+[dir="rtl"]#sab-root #sab-bubble { transform-origin: bottom right; }
+#sab-bubble::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--sab-teal), var(--sab-cyan), var(--sab-teal-d));
+}
+#sab-bubble.is-on { opacity: 1; transform: none; pointer-events: auto; }
+#sab-bubble p { margin: 2px 0 6px; }
+#sab-bubble b { color: var(--sab-teal-d); }
+#sab-bubble .sab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sab-monitor { display: block; width: 100%; height: 30px; margin: 0 0 8px; border-radius: 8px; background: linear-gradient(180deg, var(--sab-deep), hsl(190 70% 20%)); }
+.sab-monitor--head { width: 150px; height: 18px; margin: 3px 0 0; background: transparent; opacity: .95; }
+
+.sab-btn {
+  border: 1px solid var(--sab-line);
+  background: var(--sab-white);
+  color: var(--sab-teal-d);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background .2s, transform .2s, box-shadow .2s;
+}
+.sab-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px -8px hsl(185 70% 30% / .6); background: var(--sab-mint); }
+.sab-btn:disabled { opacity: .5; cursor: default; }
+.sab-btn--pri { background: linear-gradient(135deg, var(--sab-teal), var(--sab-teal-d)); border-color: transparent; color: var(--sab-white); }
+.sab-btn--pri:hover:not(:disabled) { background: linear-gradient(135deg, var(--sab-teal), var(--sab-teal-d)); }
+
+/* ---------- launcher (after she leaves) ---------- */
+#sab-launch {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 64px;
+  height: 64px;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--sab-cyan), var(--sab-teal-d), var(--sab-white), var(--sab-cyan));
+  box-shadow: 0 14px 30px -10px hsl(190 70% 15% / .6);
+  display: none;
+  pointer-events: auto;
+  animation: sab-launch-in .5s cubic-bezier(.2, .9, .3, 1.3);
+}
+#sab-launch img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; border: 2px solid var(--sab-white); }
+#sab-launch::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid hsl(185 75% 56% / .7);
+  animation: sab-ping 2.4s ease-out infinite;
+}
+.sab-launch-badge {
+  position: absolute;
+  top: -2px;
+  inset-inline-end: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sab-red);
+  color: var(--sab-white);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  border: 2px solid var(--sab-white);
+}
+#sab-root.sab-hidden #sab-launch { display: block; }
+@keyframes sab-ping { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes sab-launch-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- chat panel ---------- */
+#sab-panel {
+  position: fixed;
+  bottom: 18px;
+  inset-inline-start: calc(var(--sab-w) + 24px);
+  width: min(390px, calc(100vw - 32px));
+  height: min(610px, calc(100vh - 100px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--sab-ice);
+  border: 1px solid var(--sab-line);
+  box-shadow: 0 34px 80px -24px hsl(190 70% 12% / .55);
+  opacity: 0;
+  transform: translateY(18px) scale(.97);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .3s, transform .3s, visibility 0s .3s;
+  z-index: 2;
+}
+#sab-root.is-open #sab-panel { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .3s, transform .3s; }
+
+#sab-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 12px 15px;
+  color: var(--sab-white);
+  background:
+    radial-gradient(120% 140% at 0% 0%, hsl(185 75% 56% / .35), transparent 55%),
+    linear-gradient(135deg, var(--sab-deep), var(--sab-teal-d));
+}
+#sab-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--sab-cyan), var(--sab-white), var(--sab-cyan));
+  opacity: .8;
+}
+#sab-face { position: relative; width: 46px; height: 46px; flex: none; }
+#sab-face img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid var(--sab-white); }
+#sab-face i { position: absolute; bottom: 1px; inset-inline-end: 1px; width: 11px; height: 11px; border-radius: 50%; background: hsl(145 63% 49%); border: 2px solid var(--sab-deep); }
+#sab-root.is-talking #sab-face img { box-shadow: 0 0 0 calc(2px + var(--sab-amp) * 5px) hsl(185 75% 56% / .55); }
+#sab-ttl { flex: 1; min-width: 0; }
+#sab-ttl b { display: block; font-size: 15.5px; letter-spacing: .2px; }
+#sab-ttl span { display: block; font-size: 11.5px; opacity: .82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sab-hb {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid hsl(0 0% 100% / .22);
+  background: hsl(0 0% 100% / .08);
+  color: var(--sab-white);
+  display: grid;
+  place-items: center;
+  transition: background .2s;
+}
+.sab-hb svg { width: 16px; height: 16px; }
+.sab-hb--txt { font-size: 12.5px; font-weight: 700; }
+.sab-hb:hover { background: hsl(0 0% 100% / .2); }
+.sab-hb[aria-pressed="false"] { opacity: .6; }
+
+#sab-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(hsl(185 60% 60% / .06) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, hsl(185 60% 60% / .06) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--sab-mint);
+}
+.sab-m {
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  font-size: 13.8px;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  animation: sab-in .3s ease;
+}
+@keyframes sab-in { from { opacity: 0; transform: translateY(6px); } }
+.sab-b { align-self: flex-start; background: var(--sab-white); color: var(--sab-text); border: 1px solid var(--sab-line); border-start-start-radius: 4px; box-shadow: 0 4px 14px -8px hsl(190 60% 20% / .3); }
+.sab-u { align-self: flex-end; white-space: pre-wrap; background: linear-gradient(135deg, var(--sab-teal), var(--sab-teal-d)); color: var(--sab-white); border-start-end-radius: 4px; }
+#sab-log .sab-b[dir="rtl"], #sab-log .sab-b[dir="ltr"] { text-align: start; }
+.sab-m a { color: var(--sab-teal-d); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.sab-m b { color: var(--sab-teal-d); }
+.sab-m .sab-p, .sab-m .sab-h { display: block; }
+.sab-m .sab-gap { display: block; height: 6px; }
+.sab-m .sab-ul { margin: 4px 0; padding-inline-start: 1.25em; list-style: disc; }
+.sab-m ol.sab-ul { list-style: decimal; }
+.sab-m ol.sab-ul li::marker { font-weight: 700; }
+.sab-m .sab-ul li { margin: 2px 0; }
+.sab-m .sab-ul li::marker { color: var(--sab-teal); }
+.sab-note { display: block; font-size: 11px; color: var(--sab-muted); margin-bottom: 4px; }
+.sab-typing { align-self: flex-start; padding: 8px 14px; border-radius: 14px; background: var(--sab-white); border: 1px solid var(--sab-line); }
+.sab-typing svg { width: 60px; height: 20px; display: block; }
+.sab-typing path { fill: none; stroke: var(--sab-teal); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 90; stroke-dashoffset: 90; animation: sab-type 1.2s linear infinite; }
+@keyframes sab-type { 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+#sab-quick { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--sab-mint); scrollbar-width: none; border-top: 1px solid var(--sab-line); }
+#sab-quick::-webkit-scrollbar { display: none; }
+#sab-quick .sab-btn { white-space: nowrap; flex: none; }
+
+#sab-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 8px; background: var(--sab-white); }
+#sab-in {
+  flex: 1;
+  resize: none;
+  min-height: 40px;
+  max-height: 110px;
+  border: 1px solid var(--sab-line);
+  border-radius: 14px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  color: var(--sab-text);
+  background: var(--sab-ice);
+}
+#sab-in:focus { border-color: var(--sab-teal); box-shadow: 0 0 0 3px hsl(180 82% 35% / .16); }
+.sab-fb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--sab-white);
+  background: linear-gradient(135deg, var(--sab-teal), var(--sab-teal-d));
+  transition: transform .2s, opacity .2s;
+}
+.sab-fb:hover:not(:disabled) { transform: scale(1.06); }
+.sab-fb:disabled { opacity: .45; cursor: default; }
+.sab-fb svg { width: 18px; height: 18px; }
+.sab-fb--mic { background: var(--sab-mint); color: var(--sab-teal-d); border: 1px solid var(--sab-line); }
+.sab-fb--mic.is-on { background: var(--sab-red); color: var(--sab-white); border-color: transparent; animation: sab-mic .8s ease-in-out infinite alternate; }
+@keyframes sab-mic { to { box-shadow: 0 0 0 6px hsl(356 78% 58% / .25); } }
+#sab-panel[dir="rtl"] .sab-fb[type="submit"] svg { transform: scaleX(-1); }
+#sab-disc { padding: 0 12px 9px; background: var(--sab-white); font-size: 10.5px; color: var(--sab-muted); text-align: center; }
+.sab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- tablets: chat sits over the page, figure steps back ---------- */
+@media (max-width: 980px) {
+  #sab-panel { inset-inline-start: 16px; }
+  #sab-root.is-open #sab-guide { opacity: 0; pointer-events: none; }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 767px) {
+  #sab-root { --sab-h: 255px; --sab-w: 112px; inset-inline-start: 6px; bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .sab-pad { width: 116px; margin-left: -58px; height: 24px; }
+  .sab-cross { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  #sab-bubble { width: min(236px, calc(100vw - var(--sab-w) - 4px)); font-size: 13px; padding: 13px 12px 10px; }
+  #sab-launch { width: 56px; height: 56px; }
+  #sab-panel { inset: auto 8px calc(70px + env(safe-area-inset-bottom)) 8px; width: auto; height: min(74vh, 600px); border-radius: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sab-root *, #sab-root *::before, #sab-root *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ===== LIVE BODY · filmed idle + talking loops, keyed in real time (SabinaLive.tsx) =====
+   Pose-matched clip switching, voice-driven lips, in-shader scan reveal and rim light.
+   On top of the film: a subtle 3D turn toward the pointer / open chat and a voice "lift". */
+.sab-live {
+  --sab-flip: 1;
+  position: absolute;
+  left: 50%;
+  bottom: -4.5%;
+  height: 115%;
+  width: auto;
+  aspect-ratio: 440 / 1280;
+  transform-origin: 50% 96%;
+  transform:
+    translateX(-50%)
+    perspective(1100px)
+    translateY(calc(var(--sab-amp) * -1.6px))
+    scaleX(var(--sab-flip));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .5s ease;
+  filter: drop-shadow(0 12px 16px hsl(190 60% 15% / .24));
+  will-change: transform;
+}
+[dir="rtl"]#sab-root .sab-live { --sab-flip: -1; }
+#sab-root.is-live .sab-live { opacity: 1; }
+#sab-root.is-live .sab-body { opacity: 0; transition: opacity .5s ease; }
+/* the film already breathes, blinks and sways — drop the synthetic image motion;
+   the shader draws the entrance/exit scan, so the box clip is not needed either */
+#sab-root.is-live .sab-fig,
+#sab-root.is-live.sab-on .sab-fig,
+#sab-root.is-live.is-talking .sab-fig,
+#sab-root.is-live.sab-entering .sab-fig,
+#sab-root.is-live.sab-leaving .sab-fig { animation: none; clip-path: none; }
+#sab-root.is-live.sab-entering .sab-live,
+#sab-root.is-live.sab-leaving .sab-live { opacity: 1; transition: none; }
+@media (max-width: 767px) {
+  .sab-floor { width: 80px; margin-left: -40px; height: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .sab-live { display: none; } }
+
+/* ===== AUTOMATIC SECTION TOUR · captions she presents by herself (sabina-tour.ts) ===== */
+.sab-tour { display: flex; gap: 4px; margin: 0 0 8px; }
+.sab-tour i { flex: 1; height: 3px; border-radius: 3px; background: var(--sab-line); transition: background .4s; }
+.sab-tour i.is-done { background: var(--sab-teal); }
+.sab-tour i.is-now { background: linear-gradient(90deg, var(--sab-teal), var(--sab-cyan)); animation: sab-tour-now 1.6s ease-in-out infinite; }
+@keyframes sab-tour-now { 50% { opacity: .55; } }
+#sab-bubble .sab-cap { max-height: min(40vh, 260px); overflow-y: auto; overscroll-behavior: contain; animation: sab-cap-in .45s ease both; }
+@keyframes sab-cap-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#sab-bubble .sab-p, #sab-bubble .sab-h { display: block; }
+#sab-bubble .sab-ul { margin: 2px 0; padding-inline-start: 1.2em; list-style: disc; }
+#sab-bubble ol.sab-ul { list-style: decimal; }
+#sab-bubble .sab-ul li { margin: 2px 0; }
+#sab-bubble .sab-ul li::marker { color: var(--sab-teal); font-weight: 700; }
+#sab-bubble a { color: var(--sab-teal-d); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ===== CONTENT GESTURES · motion that matches what she says (sabina-gestures.ts) ===== */
+.sab-gesture { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 96%; will-change: transform; }
+.sab-gesture[data-g="greet"]   { animation: sabG-greet 1.6s ease-in-out both; }
+.sab-gesture[data-g="point"]   { animation: sabG-point 1.4s ease-in-out both; }
+.sab-gesture[data-g="explain"] { animation: sabG-explain 3.2s ease-in-out infinite; }
+.sab-gesture[data-g="think"]   { animation: sabG-think 2.2s ease-in-out both; }
+.sab-gesture[data-g="nod"]     { animation: sabG-nod 1.1s ease-in-out 2; }
+.sab-gesture[data-g="warn"]    { animation: sabG-warn 1.8s cubic-bezier(.3,.7,.3,1) both; }
+.sab-gesture[data-g="care"]    { animation: sabG-care 2.6s ease-in-out both; }
+.sab-gesture[data-g="bow"]     { animation: sabG-bow 1.8s ease-in-out both; }
+.sab-gesture[data-g="count"]   { animation: sabG-count 1.5s ease-in-out infinite; }
+
+/* No left/right tilting: every gesture moves only up/down, forward (nod/bow) or in scale. */
+@keyframes sabG-greet { 0%,100%{transform:none} 25%{transform:translateY(-6px) scale(1.015)} 55%{transform:translateY(-2px)} }
+@keyframes sabG-point { 0%,100%{transform:none} 35%,70%{transform:translateY(-3px) scale(1.025)} }
+@keyframes sabG-explain { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+@keyframes sabG-think { 0%,100%{transform:none} 30%,75%{transform:translateY(1px) scale(.99)} }
+@keyframes sabG-nod { 0%,100%{transform:none} 40%{transform:perspective(900px) rotateX(5deg) translateY(3px)} }
+@keyframes sabG-warn { 0%,100%{transform:none} 25%,80%{transform:scale(1.05) translateY(-4px)} }
+@keyframes sabG-care { 0%,100%{transform:none} 40%,70%{transform:scale(.985) translateY(2px)} }
+@keyframes sabG-bow { 0%,100%{transform:none} 40%,60%{transform:perspective(900px) rotateX(9deg) translateY(6px) scale(.98)} }
+@keyframes sabG-count { 0%,100%{transform:none} 20%,70%{transform:translateY(-4px)} 50%{transform:translateY(-1px)} }
+@media (prefers-reduced-motion: reduce) { .sab-gesture { animation: none !important; } }
